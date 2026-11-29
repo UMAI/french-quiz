@@ -89,6 +89,8 @@ h1 { margin: 8px 0 12px; }
   align-items: start;
 }
 
+.results-actions { display: flex; gap: 12px; margin-top: 16px; }
+
 table.wrap-table {
   width: 100%;
   border-collapse: collapse;

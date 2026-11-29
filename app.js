@@ -363,4 +363,12 @@
   document.getElementById('btn-giveup-modal').addEventListener('click', finishQuiz);
   document.getElementById('btn-extend').addEventListener('click', extendOneMinute);
   document.getElementById('btn-again').addEventListener('click', startQuiz);
+  document.getElementById('btn-menu').addEventListener('click', function () {
+    stopTimer();
+    state.active = false;
+    modalTimeup.classList.add('hidden');
+    modalGiveup.classList.add('hidden');
+    show(elStart);
+    updateWordCountInfo();
+  });
 })();
