@@ -21,7 +21,9 @@ const OVERRIDE = {
   alors: 'then', ainsi: 'thus', tout: 'all', tous: 'all', rien: 'nothing',
   quelque: 'some', chaque: 'each', même: 'same', autre: 'other',
   autour: 'around', 'sécu': 'security (slang)', info: 'information (slang)', renseignement: 'information (intelligence)', rejoindre: 'to rejoin', virer: 'to transfer',
-  dîner: 'to dine', fier: 'to rely on', parvenu: 'upstart (nouveau riche)',
+  dîner: 'to dine', fier: 'to rely on', parvenu: 'upstart (nouveau riche)', sauf: 'except',
+  protocole: 'protocol', élire: 'to elect', composer: 'to compose', reporter: 'to postpone',
+  reconduire: 'to renew', rassasier: 'to satiate', 'se ficher': 'to not care', débiter: 'to sell', voltiguer: 'to flutter',
 };
 
 // Entries that are pure noise (MT noun-junk with no usable sense).
@@ -37,7 +39,11 @@ function main() {
 
   // 1. drop junk, 2. overrides, 3. strip internal vcands field
   let items = words.filter(x => !DROP.has(x.fr));
+  // 2a. auto-derived prompts from review-translations.js (WikDict-based); hand OVERRIDE wins
+  const autoPath = path.join(__dirname, 'auto-en.json');
+  const AUTO = fs.existsSync(autoPath) ? JSON.parse(fs.readFileSync(autoPath, 'utf8')) : {};
   for (const it of items) {
+    if (AUTO[it.fr]) it.en = AUTO[it.fr];
     if (OVERRIDE[it.fr]) {
       it.en = OVERRIDE[it.fr];
       // re-prompted rows (e.g. "security (slang)") must not merge back into the plain prompt
