@@ -42,6 +42,17 @@ function main() {
     delete it.vcands;
   }
 
+  // 3b. topic tags from fetch-topics.js output (if present)
+  const topicsPath = path.join(__dirname, 'topics.json');
+  if (fs.existsSync(topicsPath)) {
+    const topicMap = JSON.parse(fs.readFileSync(topicsPath, 'utf8'));
+    for (const it of items) {
+      const t = topicMap[it.fr];
+      if (t && t.length) it.topics = t;
+      else delete it.topics;
+    }
+  }
+
   // 4. merge same-English twins into one row with multiple accepted French
   //    answers (alt). Style-qualified rows (informal/dated/…) stay separate.
   //    Existing alt members are re-expanded so re-running is idempotent.
@@ -49,7 +60,7 @@ function main() {
   for (const it of items) {
     const hint = hintOf(it.en);
     const base = stripHint(it.en).trim();
-    expanded.push({ fr: it.fr, en: base, hint, freq: it.freq || 0, pos: it.pos, style: STYLE.has(hint) });
+    expanded.push({ fr: it.fr, en: base, hint, freq: it.freq || 0, pos: it.pos, style: STYLE.has(hint), topics: it.topics });
     for (const a of (it.alt || [])) expanded.push({ fr: a, en: base, hint, freq: -1, pos: it.pos, style: STYLE.has(hint) });
     delete it.alt;
   }
@@ -65,6 +76,7 @@ function main() {
     g.sort((a, b) => (b.freq || 0) - (a.freq || 0));
     const head = g[0];
     const row = { fr: head.fr, en: head.style ? head.en + ' (' + head.hint + ')' : head.en, pos: head.pos, freq: head.freq };
+    if (head.topics) row.topics = head.topics;
     if (g.length > 1) {
       const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[œæ]/g, c => c === 'œ' ? 'oe' : 'ae').replace(/[\s'’-]/g, '');
       row.alt = g.slice(1).map(x => x.fr).filter(a => norm(a) !== norm(head.fr));

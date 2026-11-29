@@ -11,9 +11,12 @@ back to you when you lock the cell).
   from WikDict/Wiktionary, ~2,800 verbs (always shown/expected as "to <verb>",
   including the most common reflexive verbs). When several French words share
   one English prompt (e.g. "shoe"), all of them are accepted answers.
-- Timer with extend-a-minute or give-up modals; results table highlights
-  correct / wrong / unanswered rows and always shows the right spelling(s).
-- Configurable word count, duration and word type (All / Verbs).
+- Configurable word count, duration, word type (All / Verbs / Nouns /
+  Adjectives / Adverbs), frequency level (top 1k–10k) and topic (animals,
+  food, … — populated when `data-pipeline/topics.json` exists).
+- Timer with extend-a-minute or give-up modals; explicit Finish button;
+  progress shows solved count; results table highlights correct / wrong /
+  unanswered rows and shows all accepted spellings.
 
 Run: open `index.html` in a browser (or `python3 -m http.server`).
 

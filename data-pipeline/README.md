@@ -24,10 +24,12 @@ Build steps (historical, run in /tmp with the sources above):
    150 most common reflexive verbs added.
 5. `patch-data.js` (this directory, committed): drops junk entries, applies the
    hand-checked OVERRIDE map for high-frequency function words, strips internal
-   fields, and merges same-English rows into one row with `alt` (multiple
-   accepted French spellings). Idempotent — safe to re-run:
+   fields, merges same-English rows into one row with `alt` (multiple accepted
+   French spellings), and tags topics from `topics.json`. Idempotent — safe to
+   re-run:
 
    ```
+   node data-pipeline/fetch-topics.js   # optional: rebuilds topics.json from en.wiktionary (needs network)
    node data-pipeline/patch-data.js
    ```
 

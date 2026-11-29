@@ -15,6 +15,8 @@
   var elResultsSummary = document.getElementById('results-summary');
   var elDataInfo = document.getElementById('data-info');
   var elType = document.getElementById('setting-type');
+  var elLevel = document.getElementById('setting-level');
+  var elTopic = document.getElementById('setting-topic');
   var modalTimeup = document.getElementById('modal-timeup');
   var modalGiveup = document.getElementById('modal-giveup');
 
@@ -39,18 +41,55 @@
 
   function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
 
-  function isVerbEntry(w) { return /^(VER|AUX)\b/.test(w.pos); }
+  // pos tag starts with the given category (Lexique compound tags: first tag wins)
+  function posIs(w, tag) { return w.pos.indexOf(tag) === 0; }
 
   function pickPool() {
-    return elType.value === 'verb' ? WORDS.filter(isVerbEntry) : WORDS;
+    var t = elType.value;
+    var pool = WORDS.filter(function (w) {
+      if (t === 'verb') return /^(VER|AUX)\b/.test(w.pos);
+      if (t === 'noun') return posIs(w, 'NOM');
+      if (t === 'adj') return posIs(w, 'ADJ');
+      if (t === 'adv') return posIs(w, 'ADV');
+      return true;
+    });
+    var lvl = parseInt(elLevel.value, 10);
+    if (lvl && lvl < pool.length) {
+      // data.js is sorted by frequency descending; reflexives (freq 0) always included
+      var top = pool.filter(function (w) { return (w.freq || 0) >= pool[lvl - 1].freq; });
+      pool = top.concat(pool.filter(function (w) { return !w.freq; }));
+    }
+    var topic = elTopic.value;
+    if (topic) pool = pool.filter(function (w) { return (w.topics || []).indexOf(topic) !== -1; });
+    return pool;
+  }
+
+  // populate the topic dropdown from topics present in the data
+  (function fillTopics() {
+    var counts = {};
+    WORDS.forEach(function (w) { (w.topics || []).forEach(function (t) { counts[t] = (counts[t] || 0) + 1; }); });
+    Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; }).forEach(function (t) {
+      if (counts[t] < 15) return; // skip near-empty topics
+      var o = document.createElement('option');
+      o.value = t; o.textContent = t + ' (' + counts[t] + ')';
+      elTopic.appendChild(o);
+    });
+  })();
+
+  function poolLabel() {
+    var parts = [];
+    if (elType.value !== 'all') parts.push(elType.options[elType.selectedIndex].text.toLowerCase());
+    if (elLevel.value !== 'all') parts.push('top ' + elLevel.value);
+    if (elTopic.value) parts.push(elTopic.value.toLowerCase());
+    return parts.length ? parts.join(', ') : 'all words';
   }
 
   function updateWordCountInfo() {
-    var pool = pickPool();
-    var kind = elType.value === 'verb' ? 'verbs' : 'common French words';
-    elDataInfo.textContent = pool.length + ' ' + kind + ' available.';
+    elDataInfo.textContent = pickPool().length + ' words available (' + poolLabel() + ').';
   }
-  elType.addEventListener('change', updateWordCountInfo);
+  [elType, elLevel, elTopic].forEach(function (el) {
+    el.addEventListener('change', updateWordCountInfo);
+  });
   updateWordCountInfo();
 
   function startQuiz() {
@@ -73,22 +112,21 @@
     focusFirstUnanswered();
   }
 
-  function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
-
   function buildQuizGrid(items) {
     var perCol = Math.max(10, Math.ceil(items.length / 4));
     var cols = C.makeColumns(items, perCol);
     elGrid.textContent = '';
     state.inputs = new Array(items.length).fill(null);
 
+    var offset = 0;
     cols.forEach(function (colItems) {
       var table = document.createElement('table');
       table.className = 'wrap-table';
       var head = document.createElement('tr');
       head.innerHTML = '<th class="num">#</th><th>English</th><th>French</th>';
       table.appendChild(head);
-      colItems.forEach(function (item) {
-        var idx = items.indexOf(item); // items are unique objects, safe
+      colItems.forEach(function (item, k) {
+        var idx = offset + k;
         var tr = document.createElement('tr');
         tr.dataset.index = idx;
 
@@ -119,6 +157,7 @@
         table.appendChild(tr);
         state.inputs[idx] = { input: input, row: tr };
       });
+      offset += colItems.length;
       elGrid.appendChild(table);
     });
   }
@@ -140,12 +179,11 @@
       var next = nextUnansweredAfter(idx);
       if (next === -1) next = nextUnansweredAfter(-1);
       if (next !== -1) state.inputs[next].input.focus();
-      if (allAnswered()) finishQuiz();
+      if (allCorrect()) finishQuiz();
       return;
     }
 
     updateProgress();
-    if (state.active && allAnswered()) finishQuiz();
   }
 
   function lockCell(cell, word) {
@@ -171,14 +209,14 @@
   }
 
   function nextUnansweredAfter(idx) {
-    for (var i = idx + 1; i < state.answers.length; i++) {
-      if (!state.answers[i].trim()) return i;
+    for (var i = idx + 1; i < state.inputs.length; i++) {
+      if (!state.inputs[i].locked) return i; // locked = solved; anything else is fair game
     }
     return -1;
   }
 
-  function allAnswered() {
-    return state.answers.every(function (a) { return a.trim().length > 0; });
+  function allCorrect() {
+    return state.inputs.length > 0 && state.inputs.every(function (c) { return c && c.locked; });
   }
 
   function markCurrent(idx) {
@@ -192,8 +230,8 @@
   }
 
   function updateProgress() {
-    var done = state.answers.filter(function (a) { return a.trim().length > 0; }).length;
-    elProgress.textContent = done + ' / ' + state.answers.length;
+    var done = state.inputs.filter(function (c) { return c && c.locked; }).length;
+    elProgress.textContent = '✓ ' + done + ' / ' + state.answers.length;
   }
 
   // ---- Timer ---------------------------------------------------------------
@@ -269,14 +307,15 @@
     var cols = C.makeColumns(rowResults, perCol);
     elResultsGrid.textContent = '';
 
+    var offset = 0;
     cols.forEach(function (col) {
       var table = document.createElement('table');
       table.className = 'wrap-table';
       var head = document.createElement('tr');
       head.innerHTML = '<th class="num">#</th><th>English</th><th>Your answer</th><th>French</th>';
       table.appendChild(head);
-      col.forEach(function (r) {
-        var idx = rowResults.indexOf(r);
+      col.forEach(function (r, k) {
+        var idx = offset + k;
         var tr = document.createElement('tr');
         tr.className = r.correct ? 'ok' : (r.answered ? 'bad' : 'unanswered');
 
@@ -305,6 +344,7 @@
         tr.appendChild(tdFr);
         table.appendChild(tr);
       });
+      offset += col.length;
       elResultsGrid.appendChild(table);
     });
   }
@@ -312,6 +352,7 @@
   // ---- Wiring --------------------------------------------------------------
 
   document.getElementById('btn-start').addEventListener('click', startQuiz);
+  document.getElementById('btn-finish').addEventListener('click', finishQuiz);
   document.getElementById('btn-giveup').addEventListener('click', function () {
     modalGiveup.classList.remove('hidden');
   });
