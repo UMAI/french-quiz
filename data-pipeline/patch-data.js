@@ -21,7 +21,7 @@ const OVERRIDE = {
   alors: 'then', ainsi: 'thus', tout: 'all', tous: 'all', rien: 'nothing',
   quelque: 'some', chaque: 'each', même: 'same', autre: 'other',
   autour: 'around', 'sécu': 'security (slang)', info: 'information (slang)', renseignement: 'information (intelligence)', rejoindre: 'to rejoin', virer: 'to transfer',
-  dîner: 'to dine', fier: 'to rely on',
+  dîner: 'to dine', fier: 'to rely on', parvenu: 'upstart (nouveau riche)',
 };
 
 // Entries that are pure noise (MT noun-junk with no usable sense).
