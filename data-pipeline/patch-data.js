@@ -20,7 +20,7 @@ const OVERRIDE = {
   très: 'very', bien: 'well', mal: 'badly', ici: 'here', voilà: 'here is',
   alors: 'then', ainsi: 'thus', tout: 'all', tous: 'all', rien: 'nothing',
   quelque: 'some', chaque: 'each', même: 'same', autre: 'other',
-  autour: 'around', rejoindre: 'to rejoin', virer: 'to transfer',
+  autour: 'around', sécu: 'security (slang)', rejoindre: 'to rejoin', virer: 'to transfer',
   dîner: 'to dine', fier: 'to rely on',
 };
 
