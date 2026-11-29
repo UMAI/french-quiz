@@ -20,7 +20,7 @@ const OVERRIDE = {
   très: 'very', bien: 'well', mal: 'badly', ici: 'here', voilà: 'here is',
   alors: 'then', ainsi: 'thus', tout: 'all', tous: 'all', rien: 'nothing',
   quelque: 'some', chaque: 'each', même: 'same', autre: 'other',
-  autour: 'around', sécu: 'security (slang)', rejoindre: 'to rejoin', virer: 'to transfer',
+  autour: 'around', 'sécu': 'security (slang)', info: 'information (slang)', renseignement: 'information (intelligence)', rejoindre: 'to rejoin', virer: 'to transfer',
   dîner: 'to dine', fier: 'to rely on',
 };
 
@@ -38,7 +38,11 @@ function main() {
   // 1. drop junk, 2. overrides, 3. strip internal vcands field
   let items = words.filter(x => !DROP.has(x.fr));
   for (const it of items) {
-    if (OVERRIDE[it.fr]) it.en = OVERRIDE[it.fr];
+    if (OVERRIDE[it.fr]) {
+      it.en = OVERRIDE[it.fr];
+      // re-prompted rows (e.g. "security (slang)") must not merge back into the plain prompt
+      if (/\(/.test(it.en)) it.noMerge = true;
+    }
     delete it.vcands;
   }
 
@@ -60,13 +64,14 @@ function main() {
   for (const it of items) {
     const hint = hintOf(it.en);
     const base = stripHint(it.en).trim();
-    expanded.push({ fr: it.fr, en: base, hint, freq: it.freq || 0, pos: it.pos, style: STYLE.has(hint), topics: it.topics });
+    expanded.push({ fr: it.fr, en: base, hint, freq: it.freq || 0, pos: it.pos, style: STYLE.has(hint), topics: it.topics, noMerge: it.noMerge });
     for (const a of (it.alt || [])) expanded.push({ fr: a, en: base, hint, freq: -1, pos: it.pos, style: STYLE.has(hint) });
     delete it.alt;
   }
   const groups = new Map();
   for (const it of expanded) {
-    const key = (it.style ? it.en + ' [' + it.hint + ']' : it.en).toLowerCase();
+    const key = it.noMerge ? '§' + it.fr
+      : (it.style ? it.en + ' [' + it.hint + ']' : it.en).toLowerCase();
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(it);
   }
@@ -75,7 +80,8 @@ function main() {
   for (const g of groups.values()) {
     g.sort((a, b) => (b.freq || 0) - (a.freq || 0));
     const head = g[0];
-    const row = { fr: head.fr, en: head.style ? head.en + ' (' + head.hint + ')' : head.en, pos: head.pos, freq: head.freq };
+    const en = head.style || head.noMerge ? head.en + ' (' + head.hint + ')' : head.en;
+    const row = { fr: head.fr, en, pos: head.pos, freq: head.freq };
     if (head.topics) row.topics = head.topics;
     if (g.length > 1) {
       const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[œæ]/g, c => c === 'œ' ? 'oe' : 'ae').replace(/[\s'’-]/g, '');
