@@ -29,6 +29,29 @@ const OVERRIDE = {
 // Entries that are pure noise (MT noun-junk with no usable sense).
 const DROP = new Set(['dealer', 'ficher', 'coltiner', 'sataner', 'gaber', 'tringler', 'vouvoyer', 'gauler', 'banner']);
 
+// MT-fallback review (data-pipeline/mt-fallbacks.txt): wrong MT prompts of real
+// words get a hand-checked prompt; pure noise tokens are dropped.
+const OVERRIDE_MT = {
+  aux: 'to the', paré: 'dressed',
+  bonnir: 'to improve', jaffer: 'to stuff oneself', river: 'to rivet',
+  charrier: 'to cart', martiner: 'to hammer', fourguer: 'to flog', rafer: 'to grab',
+  gourer: 'to fool', biler: 'to annoy', terrer: 'to bury', voiturer: 'to drive',
+  minuter: 'to time', ferrer: 'to shoe', chopper: 'to nick', chambrer: 'to lodge',
+  crécher: 'to board', fringuer: 'to dress (slang)', goinfrer: 'to stuff oneself',
+  raquer: 'to pay up', urger: 'to urge', hutter: 'to hit', déjanter: 'to unhinge',
+  tapiner: 'to solicit', canarder: 'to shoot', quadriller: 'to grid',
+  endosser: 'to take on', piger: 'to get (slang)', coffrer: 'to nab',
+  boumer: 'to succeed (slang)', 'se faire rouspéter': 'to get scolded',
+  'se laisser faire': 'to be pushed around', 'se fier': 'to trust',
+  'se casser': 'to leave (slang)',
+};
+const DROP_MT = new Set(['pissou', 'fra', 'mou,mol', 'est-ce-que', 'dine', 'tantouze', 'nique', 'gouin',
+  'zozo', 'gnon', 'tain', 'ars', 'gon', 'sil', 'der', 'titi', 'papet', 'liston', 'collignon', 'daya',
+  'ana', 'mino', 'anda', 'gugusse', 'derche', 'vioque', 'barjo', 'mariolle', 'fortiche', 'boniche',
+  'taulier', 'ripoux', 'ducon', 'com', 'ya', 'cm', 'mm', 'pa', 'da', 'gi', 'cosmo', 'multi', 'let',
+  'off', 'nada', 'pence', 'lei', 'gille', 'messer', 'amaro', 'escudo', 'doña', 'pongo']);
+
+
 const STYLE = new Set(['dated', 'informal', 'slang', 'pejorative', 'literary', 'figurative', 'euphemism', 'ironic', 'vulgar', 'formal', 'colloquial']);
 const stripHint = e => e.replace(/\s*\([^)]*\)\s*$/, '');
 const hintOf = e => { const m = e.match(/\(([^)]*)\)\s*$/); return m ? m[1] : null; };
@@ -38,12 +61,13 @@ function main() {
   const words = JSON.parse(src.slice(src.indexOf('=') + 1).replace(/;\s*$/, ''));
 
   // 1. drop junk, 2. overrides, 3. strip internal vcands field
-  let items = words.filter(x => !DROP.has(x.fr));
+  let items = words.filter(x => !DROP.has(x.fr) && !DROP_MT.has(x.fr));
   // 2a. auto-derived prompts from review-translations.js (WikDict-based); hand OVERRIDE wins
   const autoPath = path.join(__dirname, 'auto-en.json');
   const AUTO = fs.existsSync(autoPath) ? JSON.parse(fs.readFileSync(autoPath, 'utf8')) : {};
   for (const it of items) {
     if (AUTO[it.fr]) it.en = AUTO[it.fr];
+    if (OVERRIDE_MT[it.fr]) it.en = OVERRIDE_MT[it.fr];
     if (OVERRIDE[it.fr]) {
       it.en = OVERRIDE[it.fr];
       // re-prompted rows (e.g. "security (slang)") must not merge back into the plain prompt
