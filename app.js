@@ -352,8 +352,7 @@
   // ---- Wiring --------------------------------------------------------------
 
   document.getElementById('btn-start').addEventListener('click', startQuiz);
-  document.getElementById('btn-finish').addEventListener('click', finishQuiz);
-  document.getElementById('btn-giveup').addEventListener('click', function () {
+  document.getElementById('btn-finish').addEventListener('click', function () {
     modalGiveup.classList.remove('hidden');
   });
   document.getElementById('btn-giveup-yes').addEventListener('click', finishQuiz);
