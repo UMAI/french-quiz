@@ -24,6 +24,7 @@ const OVERRIDE = {
   dîner: 'to dine', fier: 'to rely on', parvenu: 'upstart (nouveau riche)', sauf: 'except',
   protocole: 'protocol', élire: 'to elect', composer: 'to compose', reporter: 'to postpone',
   reconduire: 'to renew', rassasier: 'to satiate', 'se ficher': 'to not care', débiter: 'to sell', voltiguer: 'to flutter',
+  action: 'action', // not the financial "share" — that's the homograph trap
 };
 
 // Entries that are pure noise (MT noun-junk with no usable sense).
@@ -43,13 +44,27 @@ const OVERRIDE_MT = {
   endosser: 'to take on', piger: 'to get (slang)', coffrer: 'to nab',
   boumer: 'to succeed (slang)', 'se faire rouspéter': 'to get scolded',
   'se laisser faire': 'to be pushed around', 'se fier': 'to trust',
-  'se casser': 'to leave (slang)',
+  'se casser': 'to leave (slang)', secours: 'help',
 };
 const DROP_MT = new Set(['pissou', 'fra', 'mou,mol', 'est-ce-que', 'dine', 'tantouze', 'nique', 'gouin',
   'zozo', 'gnon', 'tain', 'ars', 'gon', 'sil', 'der', 'titi', 'papet', 'liston', 'collignon', 'daya',
   'ana', 'mino', 'anda', 'gugusse', 'derche', 'vioque', 'barjo', 'mariolle', 'fortiche', 'boniche',
   'taulier', 'ripoux', 'ducon', 'com', 'ya', 'cm', 'mm', 'pa', 'da', 'gi', 'cosmo', 'multi', 'let',
   'off', 'nada', 'pence', 'lei', 'gille', 'messer', 'amaro', 'escudo', 'doña', 'pongo']);
+
+// articles/determiners removed on request
+const DROP_ART = new Set(['le', 'la', 'les', 'un', 'une', 'du', 'des', 'au', 'aux']);
+
+// conjugated verb forms (Lexique ortho != lemme, tagged VER/AUX) are not infinitives
+const TSV = process.env.LEXIQUE_TSV || '/tmp/Lexique383/Lexique383/Lexique383.tsv';
+const CONJUGATED = new Set();
+if (fs.existsSync(TSV)) {
+  for (const line of fs.readFileSync(TSV, 'utf8').split('\n').slice(1)) {
+    const c = line.split('\t');
+    if (c[0] && c[2] && c[0] !== c[2] && /VER|AUX/.test(c[3] || '')) CONJUGATED.add(c[0]);
+  }
+}
+
 
 
 const STYLE = new Set(['dated', 'informal', 'slang', 'pejorative', 'literary', 'figurative', 'euphemism', 'ironic', 'vulgar', 'formal', 'colloquial']);
@@ -61,7 +76,8 @@ function main() {
   const words = JSON.parse(src.slice(src.indexOf('=') + 1).replace(/;\s*$/, ''));
 
   // 1. drop junk, 2. overrides, 3. strip internal vcands field
-  let items = words.filter(x => !DROP.has(x.fr) && !DROP_MT.has(x.fr));
+  let items = words.filter(x => !DROP.has(x.fr) && !DROP_MT.has(x.fr) && !DROP_ART.has(x.fr)
+    && !(CONJUGATED.has(x.fr) && !OVERRIDE[x.fr] && !OVERRIDE_MT[x.fr]));
   // 2a. auto-derived prompts from review-translations.js (WikDict-based); hand OVERRIDE wins
   const autoPath = path.join(__dirname, 'auto-en.json');
   const AUTO = fs.existsSync(autoPath) ? JSON.parse(fs.readFileSync(autoPath, 'utf8')) : {};
