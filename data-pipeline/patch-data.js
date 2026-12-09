@@ -45,7 +45,11 @@ const OVERRIDE_MT = {
   boumer: 'to succeed (slang)', 'se faire rouspéter': 'to get scolded',
   'se laisser faire': 'to be pushed around', 'se fier': 'to trust',
   'se casser': 'to leave (slang)', secours: 'help',
+  'se formaliser': 'to take offense', éprendre: 'to fall in love with',
+  aliter: 'to confine to bed', 'se bidonner': 'to laugh a lot', verser: 'to pour',
 };
+// specific alternates to strip from merged rows (slang clippings etc.)
+const ALT_DROP = { stupide: ['stup'], eux: ['leu', 'leur'] };
 const DROP_MT = new Set(['pissou', 'fra', 'mou,mol', 'est-ce-que', 'dine', 'tantouze', 'nique', 'gouin',
   'zozo', 'gnon', 'tain', 'ars', 'gon', 'sil', 'der', 'titi', 'papet', 'liston', 'collignon', 'daya',
   'ana', 'mino', 'anda', 'gugusse', 'derche', 'vioque', 'barjo', 'mariolle', 'fortiche', 'boniche',
@@ -55,15 +59,11 @@ const DROP_MT = new Set(['pissou', 'fra', 'mou,mol', 'est-ce-que', 'dine', 'tant
 // articles/determiners removed on request
 const DROP_ART = new Set(['le', 'la', 'les', 'un', 'une', 'du', 'des', 'au', 'aux']);
 
-// conjugated verb forms (Lexique ortho != lemme, tagged VER/AUX) are not infinitives
-const TSV = process.env.LEXIQUE_TSV || '/tmp/Lexique383/Lexique383/Lexique383.tsv';
-const CONJUGATED = new Set();
-if (fs.existsSync(TSV)) {
-  for (const line of fs.readFileSync(TSV, 'utf8').split('\n').slice(1)) {
-    const c = line.split('\t');
-    if (c[0] && c[2] && c[0] !== c[2] && /VER|AUX/.test(c[3] || '')) CONJUGATED.add(c[0]);
-  }
-}
+// conjugated verb forms (Lexique ortho != lemme, tagged VER/AUX) are not infinitives.
+// Vendored list (committed); regenerate from Lexique383 TSV if it ever changes.
+const CONJUGATED = new Set(
+  fs.readFileSync(path.join(__dirname, 'conjugated.txt'), 'utf8').split('\n').filter(Boolean)
+);
 
 
 
@@ -131,7 +131,10 @@ function main() {
     if (head.topics) row.topics = head.topics;
     if (g.length > 1) {
       const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[œæ]/g, c => c === 'œ' ? 'oe' : 'ae').replace(/[\s'’-]/g, '');
-      row.alt = g.slice(1).map(x => x.fr).filter(a => norm(a) !== norm(head.fr));
+      // alternates must be real standalone words: not conjugated forms, junk, articles
+      row.alt = g.slice(1).map(x => x.fr).filter(a => norm(a) !== norm(head.fr)
+        && !CONJUGATED.has(a) && !DROP_MT.has(a) && !DROP_ART.has(a) && !DROP.has(a)
+        && !(ALT_DROP[head.fr] || []).includes(a));
       if (!row.alt.length) delete row.alt;
       else altCount += row.alt.length;
     }
