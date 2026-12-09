@@ -25,6 +25,8 @@ const OVERRIDE = {
   protocole: 'protocol', élire: 'to elect', composer: 'to compose', reporter: 'to postpone',
   reconduire: 'to renew', rassasier: 'to satiate', 'se ficher': 'to not care', débiter: 'to sell', voltiguer: 'to flutter',
   action: 'action', // not the financial "share" — that's the homograph trap
+  sentir: 'to feel', ressentir: 'to feel', // merged: one "to feel" row, alts cover both
+  retrouver: 'to find again', // redécouvrir isn't in the top-frequency list
 };
 
 // Entries that are pure noise (MT noun-junk with no usable sense).
